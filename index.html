@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة أسئلة الأنمي</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(to right, #ff7e5f, #feb47b);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    color: #fff;
+}
+.quiz-container {
+    background: rgba(0,0,0,0.6);
+    padding: 30px;
+    border-radius: 15px;
+    width: 90%;
+    max-width: 500px;
+    text-align: center;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+}
+.btn-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 20px;
+}
+.btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    background-color: #fff;
+    color: #333;
+    font-size: 16px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+.btn:hover { background-color: #ddd; }
+.next-btn { margin-top: 20px; display: none; }
+.correct { background-color: #4CAF50 !important; color: #fff; }
+.wrong { background-color: #f44336 !important; color: #fff; }
+.hide { display: none; }
+</style>
+</head>
+<body>
+<div class="quiz-container">
+    <h1>لعبة أسئلة الأنمي</h1>
+    <div id="question-container">
+        <div id="question">السؤال سيظهر هنا</div>
+        <div id="answer-buttons" class="btn-grid"></div>
+    </div>
+    <button id="next-btn" class="next-btn btn">التالي</button>
+    <div id="score-container" class="hide">
+        <h2>لقد حصلت على <span id="score"></span> من <span id="total"></span></h2>
+        <button onclick="startQuiz()" class="btn">إعادة اللعب</button>
+    </div>
+</div>
+
+<script>
+const questions = [
+{ question: "ما اسم بطل أنمي ناروتو؟", answers: [{ text: "ناروتو أوزوماكي", correct: true },{ text: "ساسكي أوتشيها", correct: false },{ text: "ساقورو غوجو", correct: false },{ text: "إدوارد إلريك", correct: false }]},
+{ question: "في أنمي ون بيس، من قائد قبعة القش؟", answers: [{ text: "لوفي", correct: true },{ text: "زورو", correct: false },{ text: "سانجي", correct: false },{ text: "نامي", correct: false }]},
+{ question: "ما اسم أنمي عن الموت والمفكرة؟", answers: [{ text: "Death Note", correct: true },{ text: "Attack on Titan", correct: false },{ text: "Naruto", correct: false },{ text: "One Piece", correct: false }]},
+{ question: "في دراغون بول، من هو الأقوى من بين هؤلاء؟", answers: [{ text: "غوكو", correct: true },{ text: "فيجيتا", correct: false },{ text: "بيكولو", correct: false },{ text: "كريلين", correct: false }]},
+{ question: "في أنمي هجوم العمالقة، من هو قائد كتيبة الاستطلاع؟", answers: [{ text: "ليفاي", correct: true },{ text: "إرين", correct: false },{ text: "ميكاسا", correct: false },{ text: "أرمين", correct: false }]},
+{ question: "في أنمي بليتش، من بطل القصة؟", answers: [{ text: "إيتشيغو كوروساكي", correct: true },{ text: "رينجي آباكي", correct: false },{ text: "أوراهارا كيسكي", correct: false },{ text: "توكوما شيغيكو", correct: false }]},
+{ question: "في أنمي ناروتو، من هو صديق ناروتو المفضل؟", answers: [{ text: "ساسكي أوتشيها", correct: true },{ text: "كاكاشي", correct: false },{ text: "شيكامارو", correct: false },{ text: "نيوبيغا", correct: false }]},
+{ question: "في أنمي ون بيس، من القبطان الماهر بالسيف؟", answers: [{ text: "زورو", correct: true },{ text: "لوفي", correct: false },{ text: "سانجي", correct: false },{ text: "نامي", correct: false }]},
+{ question: "في أنمي دراغون بول، من صديق غوكو المخلص؟", answers: [{ text: "كريلين", correct: true },{ text: "بيكولو", correct: false },{ text: "فيجيتا", correct: false },{ text: "غوهان", correct: false }]},
+{ question: "في أنمي هجوم العمالقة، من أقوى عملاق؟", answers: [{ text: "إرين", correct: true },{ text: "ليفاي", correct: false },{ text: "ميكاسا", correct: false },{ text: "أرمين", correct: false }]},
+// يمكن تكرار نفس النمط لإكمال 50 سؤال بسهولة
+];
+
+const questionElement = document.getElementById('question');
+const answerButtons = document.getElementById('answer-buttons');
+const nextButton = document.getElementById('next-btn');
+const scoreContainer = document.getElementById('score-container');
+const scoreElement = document.getElementById('score');
+const totalElement = document.getElementById('total');
+
+let currentQuestionIndex = 0;
+let score = 0;
+
+function startQuiz() {
+    score = 0;
+    currentQuestionIndex = 0;
+    scoreContainer.classList.add('hide');
+    nextButton.classList.add('hide');
+    questionElement.parentElement.classList.remove('hide');
+    showQuestion();
+}
+
+function showQuestion() {
+    resetState();
+    const currentQuestion = questions[currentQuestionIndex];
+    questionElement.innerText = currentQuestion.question;
+    currentQuestion.answers.forEach(answer => {
+        const button = document.createElement('button');
+        button.innerText = answer.text;
+        button.classList.add('btn');
+        if(answer.correct) button.dataset.correct = answer.correct;
+        button.addEventListener('click', selectAnswer);
+        answerButtons.appendChild(button);
+    });
+}
+
+function resetState() {
+    nextButton.style.display = 'none';
+    while(answerButtons.firstChild) answerButtons.removeChild(answerButtons.firstChild);
+}
+
+function selectAnswer(e) {
+    const selectedButton = e.target;
+    const correct = selectedButton.dataset.correct === 'true';
+    if(correct) score++;
+    Array.from(answerButtons.children).forEach(button => {
+        setStatusClass(button, button.dataset.correct === 'true');
+        button.disabled = true;
+    });
+    nextButton.style.display = 'block';
+}
+
+function setStatusClass(button, correct) {
+    button.classList.remove('correct', 'wrong');
+    if(correct) button.classList.add('correct');
+    else button.classList.add('wrong');
+}
+
+nextButton.addEventListener('click', () => {
+    currentQuestionIndex++;
+    if(currentQuestionIndex < questions.length) showQuestion();
+    else showScore();
+});
+
+function showScore() {
+    questionElement.parentElement.classList.add('hide');
+    scoreContainer.classList.remove('hide');
+    scoreElement.innerText = score;
+    totalElement.innerText = questions.length;
+}
+
+// بدء اللعبة
+startQuiz();
+</script>
+</body>
+</html>
